@@ -1,0 +1,39 @@
+name: Deploy Sheet Tools to Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip and prepare site
+        run: |
+          rm -rf _extract _site
+          mkdir -p _extract _site
+          unzip -o sheet-tools.zip -d _extract
+          INDEX=$(find _extract -name index.html | head -n 1)
+          echo "Found index: $INDEX"
+          SRC=$(dirname "$INDEX")
+          cp -a "$SRC"/. _site/
+          printf 'google-site-verification: google23948f65908bc3e6.html' > _site/google23948f65908bc3e6.html
+          ls -la _site
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
